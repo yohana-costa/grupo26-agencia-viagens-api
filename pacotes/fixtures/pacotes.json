@@ -1,0 +1,47 @@
+[
+{
+  "model": "pacotes.pacote",
+  "pk": 1,
+  "fields": {
+    "destino": "Lençóis Maranhenses",
+    "descricao": "",
+    "preco": "2500.00",
+    "data_saida": "2027-03-15",
+    "duracao_dias": 5,
+    "vagas_total": 20,
+    "vagas_disponiveis": 20,
+    "ativo": true,
+    "criado_em": "2026-12-01T03:09:46.419Z"
+  }
+},
+{
+  "model": "pacotes.pacote",
+  "pk": 2,
+  "fields": {
+    "destino": "Fernando de Noronha",
+    "descricao": "",
+    "preco": "4800.00",
+    "data_saida": "2027-05-10",
+    "duracao_dias": 7,
+    "vagas_total": 15,
+    "vagas_disponiveis": 2,
+    "ativo": true,
+    "criado_em": "2026-12-01T03:13:07.227Z"
+  }
+},
+{
+  "model": "pacotes.pacote",
+  "pk": 3,
+  "fields": {
+    "destino": "Gramado",
+    "descricao": "",
+    "preco": "3200.00",
+    "data_saida": "2027-07-20",
+    "duracao_dias": 4,
+    "vagas_total": 30,
+    "vagas_disponiveis": 30,
+    "ativo": true,
+    "criado_em": "2026-12-01T03:14:06.566Z"
+  }
+}
+]
