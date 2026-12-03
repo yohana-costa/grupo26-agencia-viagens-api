@@ -1,5 +1,25 @@
+# Ambientes virtuais
 venv/
+.venv/
+env/
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Banco de dados local e variáveis de ambiente
 db.sqlite3
 .env
+
+# Testes e cobertura
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Sistema operacional e IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

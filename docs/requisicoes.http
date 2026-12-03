@@ -1,0 +1,66 @@
+@baseUrl = http://127.0.0.1:8000
+
+### 1. Listar todos os pacotes (200)
+GET {{baseUrl}}/api/pacotes/
+
+### 2. Filtrar por destino e preço máximo (200)
+GET {{baseUrl}}/api/pacotes/?destino=Noronha
+
+###
+GET {{baseUrl}}/api/pacotes/?preco_max=3200.00&ordering=-preco
+
+### 3. Paginação e busca textual (200)
+GET {{baseUrl}}/api/pacotes/?page=1&page_size=2&search=Gramado
+
+### 4. Resumo operacional (200)
+GET {{baseUrl}}/api/pacotes/resumo/
+
+### 5. Cadastrar novo pacote (201)
+POST {{baseUrl}}/api/pacotes/
+Content-Type: application/json
+
+{
+  "destino": "Bonito",
+  "descricao": "Flutuação em águas cristalinas e grutas.",
+  "preco": "2890.00",
+  "data_saida": "2027-09-15",
+  "duracao_dias": 5,
+  "vagas_total": 18,
+  "vagas_disponiveis": 18,
+  "ativo": true
+}
+
+### 6. Reservar 1 vaga em Fernando de Noronha (200)
+POST {{baseUrl}}/api/pacotes/2/reservar/
+Content-Type: application/json
+
+{
+  "quantidade": 1
+}
+
+### 7. Tentar reservar acima das vagas disponíveis (409 Conflict)
+POST {{baseUrl}}/api/pacotes/2/reservar/
+Content-Type: application/json
+
+{
+  "quantidade": 5
+}
+
+### 8. Erro de validação (400 Bad Request)
+POST {{baseUrl}}/api/pacotes/
+Content-Type: application/json
+
+{
+  "destino": "Salvador",
+  "preco": "-50.00",
+  "data_saida": "2020-01-01",
+  "duracao_dias": 4,
+  "vagas_total": 10,
+  "vagas_disponiveis": 15
+}
+
+### 9. Pacote inexistente (404 Not Found)
+GET {{baseUrl}}/api/pacotes/99999/
+
+### 10. Método não permitido na coleção (405 Method Not Allowed)
+DELETE {{baseUrl}}/api/pacotes/

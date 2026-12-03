@@ -1,0 +1,300 @@
+![Agência de Viagens — API de Pacotes Turísticos](./docs/capa.jpg)
+
+<p align="center">
+  <a href="#início-rápido">Início Rápido</a> •
+  <a href="#arquitetura-em-camadas">Arquitetura</a> •
+  <a href="#rotas-e-parâmetros">Rotas</a> •
+  <a href="#exemplos-de-requisições">Exemplos</a> •
+  <a href="#regras-de-validação-e-erros">Validações</a> •
+  <a href="#testes-e-coleções">Testes</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.12+-0284C7?style=flat-square" alt="Python 3.12+" />
+  <img src="https://img.shields.io/badge/django-6.1-0F766E?style=flat-square" alt="Django 6.1" />
+  <img src="https://img.shields.io/badge/drf-3.18-EA580C?style=flat-square" alt="DRF 3.18" />
+  <img src="https://img.shields.io/badge/suite-20%20testes%20ok-16A34A?style=flat-square" alt="Testes OK" />
+</p>
+
+---
+
+## Sobre o Projeto
+
+Backend REST construído para o **Grupo 26** (Programa Trilhas), voltado à operação de uma **agência de viagens**. O serviço centraliza o catálogo de pacotes turísticos, controla o saldo de vagas em tempo real e protege o fluxo de reservas contra *overbooking* usando bloqueio transacional no banco de dados.
+
+**Equipe do Grupo 26:** Yohana Costa, André Frazão e Emanuelle Bruzaca.
+
+### Principais entregas
+
+- Cadastro, consulta, edição total/parcial e remoção de pacotes turísticos (`/api/pacotes/`)
+- Camada de serviços isolada (`pacotes/services.py`) para reserva atômica (`select_for_update`) e resumo operacional em 1 consulta SQL
+- Paginação (`?page=`, `?page_size=`), filtros (`?destino=`, `?preco_max=`, `?ativo=`, `?apenas_disponiveis=`), busca (`?search=`) e ordenação (`?ordering=`)
+- Validações de domínio em português no serializer (preço positivo, data futura e vagas disponíveis limitadas ao total)
+- Suíte modular de testes (`pacotes/tests/`), coleção Postman (`colecao/`) e arquivo `.http` (`docs/requisicoes.http`)
+
+---
+
+## Início Rápido
+
+Clone o repositório, crie o ambiente virtual e suba o servidor com os 3 pacotes da fixture:
+
+```bash
+git clone https://github.com/yohana-costa/grupo26-agencia-viagens-api.git
+cd grupo26-agencia-viagens-api
+
+# Ambiente virtual (macOS/Linux)
+python3 -m venv .venv && source .venv/bin/activate
+# No Windows PowerShell: python -m venv .venv; .\.venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py loaddata pacotes/fixtures/pacotes.json
+python manage.py runserver
+```
+
+> **Dica para testar o `409 Conflict`:** a fixture carrega **Lençóis Maranhenses** (20 vagas), **Fernando de Noronha** (apenas **2 vagas**) e **Gramado** (30 vagas). Reservar 3 ou mais vagas no pacote `2` (Fernando de Noronha) dispara imediatamente o erro `409`.
+
+Endereços locais:
+- API: `http://127.0.0.1:8000/api/pacotes/`
+- Resumo: `http://127.0.0.1:8000/api/pacotes/resumo/`
+- Admin: `http://127.0.0.1:8000/admin/` (crie um acesso com `python manage.py createsuperuser`)
+
+---
+
+## Arquitetura em Camadas
+
+O projeto separa responsabilidades de HTTP, validação de entrada, regras de negócio e persistência:
+
+```mermaid
+graph TD
+    HTTP["Requisição HTTP"] --> URLS["config/urls.py → pacotes/urls.py"]
+    URLS -->|"GET /api/pacotes/resumo/"| RESUMO_VIEW["views.resumo"]
+    URLS -->|"DefaultRouter /api/pacotes/"| VIEWSET["views.PacoteViewSet"]
+    VIEWSET --> SERIALIZER["serializers.py\n(PacoteSerializer / ReservaInputSerializer)"]
+    VIEWSET -->|"POST /{id}/reservar/"| SERVICE["services.py\n(reservar_vagas com select_for_update)"]
+    RESUMO_VIEW --> SERVICE_R["services.py\n(obter_resumo_operacional em 1 query)"]
+    SERIALIZER --> MODEL["models.Pacote"]
+    SERVICE --> MODEL
+    SERVICE_R --> MODEL
+    MODEL --> SQLITE[("SQLite")]
+```
+
+| Camada / Pasta | Responsabilidade |
+|---|---|
+| `pacotes/models.py` | Entidade `Pacote` (9 campos + `id`), ordenação padrão por `data_saida` |
+| `pacotes/serializers.py` | Validações em PT-BR e contrato JSON explícito (`read_only_fields = ["id", "criado_em"]`) |
+| `pacotes/services.py` | Lógica transacional de reservas (`ReservaConflitoError`) e agregação do resumo |
+| `pacotes/views.py` | `PacoteViewSet`, filtros de queryset, ação `reservar` e view `resumo` |
+| `pacotes/pagination.py` | Paginação configurável (`page_size = 10`, limite `50`) |
+| `pacotes/admin.py` | Admin customizado com preço formatado em `R$` e coluna de ocupação |
+| `pacotes/tests/` | Testes automatizados divididos por domínio (`crud`, `validacoes`, `reservas`, `filtros_resumo`) |
+
+---
+
+## Rotas e Parâmetros
+
+| Verbo | Caminho | Finalidade | Status |
+|---|---|---|---|
+| `GET` | `/api/pacotes/` | Lista paginada de pacotes | `200` |
+| `POST` | `/api/pacotes/` | Cria um novo pacote | `201` |
+| `GET` | `/api/pacotes/{id}/` | Detalha um pacote | `200` / `404` |
+| `PUT` | `/api/pacotes/{id}/` | Substitui todos os campos do pacote | `200` / `400` |
+| `PATCH` | `/api/pacotes/{id}/` | Atualiza campos específicos | `200` / `400` |
+| `DELETE` | `/api/pacotes/{id}/` | Remove o pacote | `204` / `404` |
+| `GET` | `/api/pacotes/resumo/` | Métricas consolidadas de pacotes, vagas e preços | `200` |
+| `POST` | `/api/pacotes/{id}/reservar/` | Reserva `quantidade` vagas (padrão `1`) | `200` / `409` |
+
+### Query strings disponíveis em `GET /api/pacotes/`
+
+- `?destino=Noronha` — busca parcial case-insensitive no destino
+- `?preco_max=3200.00` — filtra pacotes até o valor informado (`400` se inválido ou negativo)
+- `?ativo=true` — filtra por status ativo/inativo (`true` ou `false`)
+- `?apenas_disponiveis=true` — exibe somente pacotes com `vagas_disponiveis > 0`
+- `?search=Gramado` — busca textual em `destino` e `descricao`
+- `?ordering=-preco` — ordena por `data_saida`, `preco`, `duracao_dias`, `vagas_disponiveis` ou `criado_em`
+- `?page=1&page_size=2` — paginação customizável
+
+---
+
+## Exemplos de Requisições
+
+<details open>
+<summary><strong>POST /api/pacotes/2/reservar/ — Reserva com 200 OK e conflito 409</strong></summary>
+
+**Sucesso (`200 OK`):**
+```bash
+curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
+  -H "Content-Type: application/json" \
+  -d '{"quantidade": 1}'
+```
+```json
+{
+  "id": 2,
+  "destino": "Fernando de Noronha",
+  "descricao": "",
+  "preco": "4800.00",
+  "data_saida": "2027-05-10",
+  "duracao_dias": 7,
+  "vagas_total": 15,
+  "vagas_disponiveis": 1,
+  "ativo": true,
+  "criado_em": "2026-12-01T00:13:07.227000-03:00"
+}
+```
+
+**Sem vagas suficientes (`409 Conflict`):**
+```bash
+curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
+  -H "Content-Type: application/json" \
+  -d '{"quantidade": 5}'
+```
+```json
+{
+  "erro": "Não há vagas suficientes disponíveis para realizar a reserva.",
+  "vagas_disponiveis": 1,
+  "quantidade_solicitada": 5
+}
+```
+</details>
+
+<details>
+<summary><strong>GET /api/pacotes/ — Listagem paginada (200 OK)</strong></summary>
+
+```json
+{
+  "count": 3,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "destino": "Lençóis Maranhenses",
+      "descricao": "",
+      "preco": "2500.00",
+      "data_saida": "2027-03-15",
+      "duracao_dias": 5,
+      "vagas_total": 20,
+      "vagas_disponiveis": 20,
+      "ativo": true,
+      "criado_em": "2026-12-01T00:09:46.419000-03:00"
+    },
+    {
+      "id": 2,
+      "destino": "Fernando de Noronha",
+      "descricao": "",
+      "preco": "4800.00",
+      "data_saida": "2027-05-10",
+      "duracao_dias": 7,
+      "vagas_total": 15,
+      "vagas_disponiveis": 2,
+      "ativo": true,
+      "criado_em": "2026-12-01T00:13:07.227000-03:00"
+    },
+    {
+      "id": 3,
+      "destino": "Gramado",
+      "descricao": "",
+      "preco": "3200.00",
+      "data_saida": "2027-07-20",
+      "duracao_dias": 4,
+      "vagas_total": 30,
+      "vagas_disponiveis": 30,
+      "ativo": true,
+      "criado_em": "2026-12-01T00:14:06.566000-03:00"
+    }
+  ]
+}
+```
+</details>
+
+<details>
+<summary><strong>POST /api/pacotes/ — Cadastro (201 Created)</strong></summary>
+
+```json
+{
+  "destino": "Bonito",
+  "descricao": "Flutuação em águas cristalinas e passeio nas grutas.",
+  "preco": "2890.00",
+  "data_saida": "2027-09-15",
+  "duracao_dias": 5,
+  "vagas_total": 18,
+  "vagas_disponiveis": 18,
+  "ativo": true
+}
+```
+</details>
+
+<details>
+<summary><strong>PUT e PATCH /api/pacotes/{id}/ — Edição (200 OK) e DELETE (204 No Content)</strong></summary>
+
+**PUT `/api/pacotes/1/`:**
+```json
+{
+  "destino": "Lençóis Maranhenses",
+  "descricao": "Roteiro completo com Lagoa Azul e Rio Preguiças.",
+  "preco": "2750.00",
+  "data_saida": "2027-03-15",
+  "duracao_dias": 5,
+  "vagas_total": 20,
+  "vagas_disponiveis": 18,
+  "ativo": true
+}
+```
+
+**PATCH `/api/pacotes/3/`:**
+```json
+{
+  "preco": "3100.00"
+}
+```
+
+**DELETE `/api/pacotes/3/`:** retorna `204 No Content` sem corpo.
+</details>
+
+<details>
+<summary><strong>GET /api/pacotes/resumo/ — Resumo operacional (200 OK)</strong></summary>
+
+```json
+{
+  "total_pacotes": 3,
+  "pacotes_ativos": 3,
+  "pacotes_inativos": 0,
+  "pacotes_esgotados": 0,
+  "total_vagas": 65,
+  "vagas_disponiveis": 52,
+  "vagas_ocupadas": 13,
+  "preco_medio": "3500.00",
+  "menor_preco": "2500.00",
+  "maior_preco": "4800.00"
+}
+```
+</details>
+
+---
+
+## Regras de Validação e Erros
+
+- **`preco > 0`**: `"O preço do pacote deve ser maior que zero."`
+- **`data_saida` futura**: `"A data de saída deve estar no futuro."`
+- **`vagas_disponiveis <= vagas_total`**: `"O número de vagas disponíveis não pode ser maior que o total de vagas."`
+- **Status HTTP cobertos**: `200`, `201`, `204`, `400` (validação/filtro inválido), `404` (ID inexistente), `405` (verbo não permitido na coleção) e `409` (falta de vagas ou pacote inativo na reserva).
+
+---
+
+## Testes e Coleções
+
+Execute a suíte automatizada modular:
+
+```bash
+python manage.py test -v 2
+```
+
+Os testes estão organizados em [`pacotes/tests/`](./pacotes/tests/):
+- `test_crud.py` — Model, Admin, CRUD completo, `404` e `405`
+- `test_validacoes.py` — Preço, data futura, limite de vagas em `POST`/`PATCH`, destino e duração
+- `test_reservas.py` — Fluxo transacional de reserva (`200`, `400`, `404`, `409` por falta de vagas e pacote inativo)
+- `test_filtros_resumo.py` — Filtros, busca, ordenação, paginação e garantia de 1 query SQL no `/resumo/`
+
+Para testes manuais rápidos:
+- **Postman / Insomnia / Thunder Client**: importe [`colecao/agencia_viagens_api.postman_collection.json`](./colecao/agencia_viagens_api.postman_collection.json)
+- **VS Code REST Client / IntelliJ**: abra e execute [`docs/requisicoes.http`](./docs/requisicoes.http)

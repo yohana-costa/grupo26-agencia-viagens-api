@@ -1,0 +1,309 @@
+{
+  "info": {
+    "name": "Agência de Viagens API - Grupo 26",
+    "description": "Coleção completa da API REST de Pacotes de Viagens (Grupo 26 - Trilhas). Cobre CRUD, filtros (?destino=, ?preco_max=, ?ativo=, ?apenas_disponiveis=), busca (?search=), ordenação (?ordering=), paginação, resumo, ação reservar (200 e 409) e todos os status HTTP (200, 201, 204, 400, 404, 405, 409).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "pacote_id",
+      "value": "1"
+    },
+    {
+      "key": "noronha_id",
+      "value": "2"
+    }
+  ],
+  "item": [
+    {
+      "name": "CRUD Pacotes",
+      "item": [
+        {
+          "name": "Listar pacotes (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", ""]
+            }
+          }
+        },
+        {
+          "name": "Cadastrar pacote (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destino\": \"Bonito\",\n  \"descricao\": \"Flutuação em águas cristalinas e passeio nas grutas.\",\n  \"preco\": \"2890.00\",\n  \"data_saida\": \"2027-09-15\",\n  \"duracao_dias\": 5,\n  \"vagas_total\": 18,\n  \"vagas_disponiveis\": 18,\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", ""]
+            }
+          }
+        },
+        {
+          "name": "Consultar pacote por ID (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/{{pacote_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", "{{pacote_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Atualizar pacote completo - PUT (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destino\": \"Lençóis Maranhenses\",\n  \"descricao\": \"Roteiro completo com Lagoa Azul, Lagoa Bonita e Rio Preguiças.\",\n  \"preco\": \"2750.00\",\n  \"data_saida\": \"2027-03-15\",\n  \"duracao_dias\": 5,\n  \"vagas_total\": 20,\n  \"vagas_disponiveis\": 18,\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/{{pacote_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", "{{pacote_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Atualizar pacote parcialmente - PATCH (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preco\": \"2600.00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/{{pacote_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", "{{pacote_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "Excluir pacote - DELETE (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/{{pacote_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", "{{pacote_id}}", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filtros, Busca, Ordenação e Paginação",
+      "item": [
+        {
+          "name": "Filtrar por destino (?destino=)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/?destino=Noronha",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", ""],
+              "query": [{ "key": "destino", "value": "Noronha" }]
+            }
+          }
+        },
+        {
+          "name": "Filtrar por preço máximo (?preco_max=)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/?preco_max=3200.00",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", ""],
+              "query": [{ "key": "preco_max", "value": "3200.00" }]
+            }
+          }
+        },
+        {
+          "name": "Buscar por texto (?search=)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/?search=Gramado",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", ""],
+              "query": [{ "key": "search", "value": "Gramado" }]
+            }
+          }
+        },
+        {
+          "name": "Ordenar por preço decrescente (?ordering=-preco)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/?ordering=-preco",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", ""],
+              "query": [{ "key": "ordering", "value": "-preco" }]
+            }
+          }
+        },
+        {
+          "name": "Paginação (?page=1&page_size=2)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/?page=1&page_size=2",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", ""],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "2" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ações e Relatórios",
+      "item": [
+        {
+          "name": "Resumo geral dos pacotes (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/resumo/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", "resumo", ""]
+            }
+          }
+        },
+        {
+          "name": "Reservar 1 vaga em Fernando de Noronha (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantidade\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/{{noronha_id}}/reservar/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", "{{noronha_id}}", "reservar", ""]
+            }
+          }
+        },
+        {
+          "name": "Reservar sem vagas suficientes - Fernando de Noronha (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantidade\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/{{noronha_id}}/reservar/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", "{{noronha_id}}", "reservar", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cenários de Erro",
+      "item": [
+        {
+          "name": "Erro 400 - Preço <= 0, data passada e vagas disponíveis > total",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destino\": \"Salvador\",\n  \"preco\": \"-100.00\",\n  \"data_saida\": \"2020-01-01\",\n  \"duracao_dias\": 4,\n  \"vagas_total\": 10,\n  \"vagas_disponiveis\": 15\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", ""]
+            }
+          }
+        },
+        {
+          "name": "Erro 404 - Pacote inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/99999/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", "99999", ""]
+            }
+          }
+        },
+        {
+          "name": "Erro 405 - Método não permitido na coleção",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/pacotes/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "pacotes", ""]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
