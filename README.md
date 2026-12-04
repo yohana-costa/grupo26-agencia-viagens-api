@@ -22,7 +22,7 @@
 
 Backend REST construído para o **Grupo 26** (Programa Trilhas), voltado à operação de uma **agência de viagens**. O serviço centraliza o catálogo de pacotes turísticos, controla o saldo de vagas em tempo real e protege o fluxo de reservas contra *overbooking* usando bloqueio transacional no banco de dados.
 
-**Equipe do Grupo 26:** Yohana Costa, André Frazão e Emanuelle Bruzaca.
+**Equipe do Grupo 26:** Yohana Costa, André Frazão, Emanuelle Bruzaca e Ângela Assunção.
 
 ### Principais entregas
 
