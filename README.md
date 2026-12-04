@@ -208,8 +208,36 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 </details>
 
 <details>
-<summary><strong>POST /api/pacotes/ — Cadastro (201 Created)</strong></summary>
+<summary><strong>GET /api/pacotes/{id}/ — Detalhe (200 OK) e id inexistente (404 Not Found)</strong></summary>
 
+**Sucesso (`200 OK`) — `GET /api/pacotes/1/`:**
+```json
+{
+  "id": 1,
+  "destino": "Lençóis Maranhenses",
+  "descricao": "",
+  "preco": "2500.00",
+  "data_saida": "2027-03-15",
+  "duracao_dias": 5,
+  "vagas_total": 20,
+  "vagas_disponiveis": 20,
+  "ativo": true,
+  "criado_em": "2026-12-01T00:09:46.419000-03:00"
+}
+```
+
+**Id inexistente (`404 Not Found`) — `GET /api/pacotes/999/`:**
+```json
+{
+  "detail": "No Pacote matches the given query."
+}
+```
+</details>
+
+<details>
+<summary><strong>POST /api/pacotes/ — Cadastro (201 Created) e dados inválidos (400 Bad Request)</strong></summary>
+
+**Requisição:**
 ```json
 {
   "destino": "Bonito",
@@ -222,12 +250,51 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
   "ativo": true
 }
 ```
+
+**Resposta (`201 Created`):**
+```json
+{
+  "id": 4,
+  "destino": "Bonito",
+  "descricao": "Flutuação em águas cristalinas e passeio nas grutas.",
+  "preco": "2890.00",
+  "data_saida": "2027-09-15",
+  "duracao_dias": 5,
+  "vagas_total": 18,
+  "vagas_disponiveis": 18,
+  "ativo": true,
+  "criado_em": "2026-12-04T17:51:46.906193-03:00"
+}
+```
+
+**Dados inválidos (`400 Bad Request`)** — preço negativo e data no passado:
+```json
+{
+  "destino": "Bonito",
+  "preco": "-10.00",
+  "data_saida": "2020-01-01",
+  "duracao_dias": 5,
+  "vagas_total": 10,
+  "vagas_disponiveis": 10,
+  "ativo": true
+}
+```
+```json
+{
+  "preco": [
+    "O preço do pacote deve ser maior que zero."
+  ],
+  "data_saida": [
+    "A data de saída deve estar no futuro."
+  ]
+}
+```
 </details>
 
 <details>
 <summary><strong>PUT e PATCH /api/pacotes/{id}/ — Edição (200 OK) e DELETE (204 No Content)</strong></summary>
 
-**PUT `/api/pacotes/1/`:**
+**PUT `/api/pacotes/1/`** — substitui todos os campos. Requisição:
 ```json
 {
   "destino": "Lençóis Maranhenses",
@@ -240,11 +307,41 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
   "ativo": true
 }
 ```
+Resposta (`200 OK`):
+```json
+{
+  "id": 1,
+  "destino": "Lençóis Maranhenses",
+  "descricao": "Roteiro completo com Lagoa Azul e Rio Preguiças.",
+  "preco": "2750.00",
+  "data_saida": "2027-03-15",
+  "duracao_dias": 5,
+  "vagas_total": 20,
+  "vagas_disponiveis": 18,
+  "ativo": true,
+  "criado_em": "2026-12-01T00:09:46.419000-03:00"
+}
+```
 
-**PATCH `/api/pacotes/3/`:**
+**PATCH `/api/pacotes/3/`** — altera apenas os campos enviados. Requisição:
 ```json
 {
   "preco": "3100.00"
+}
+```
+Resposta (`200 OK`):
+```json
+{
+  "id": 3,
+  "destino": "Gramado",
+  "descricao": "",
+  "preco": "3100.00",
+  "data_saida": "2027-07-20",
+  "duracao_dias": 4,
+  "vagas_total": 30,
+  "vagas_disponiveis": 30,
+  "ativo": true,
+  "criado_em": "2026-12-01T00:14:06.566000-03:00"
 }
 ```
 
