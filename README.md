@@ -294,7 +294,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 <details>
 <summary><strong>PUT e PATCH /api/pacotes/{id}/ — Edição (200 OK) e DELETE (204 No Content)</strong></summary>
 
-**PUT `/api/pacotes/1/`:**
+**PUT `/api/pacotes/1/`** — substitui todos os campos. Requisição:
 ```json
 {
   "destino": "Lençóis Maranhenses",
@@ -307,11 +307,41 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
   "ativo": true
 }
 ```
+Resposta (`200 OK`):
+```json
+{
+  "id": 1,
+  "destino": "Lençóis Maranhenses",
+  "descricao": "Roteiro completo com Lagoa Azul e Rio Preguiças.",
+  "preco": "2750.00",
+  "data_saida": "2027-03-15",
+  "duracao_dias": 5,
+  "vagas_total": 20,
+  "vagas_disponiveis": 18,
+  "ativo": true,
+  "criado_em": "2026-12-01T00:09:46.419000-03:00"
+}
+```
 
-**PATCH `/api/pacotes/3/`:**
+**PATCH `/api/pacotes/3/`** — altera apenas os campos enviados. Requisição:
 ```json
 {
   "preco": "3100.00"
+}
+```
+Resposta (`200 OK`):
+```json
+{
+  "id": 3,
+  "destino": "Gramado",
+  "descricao": "",
+  "preco": "3100.00",
+  "data_saida": "2027-07-20",
+  "duracao_dias": 4,
+  "vagas_total": 30,
+  "vagas_disponiveis": 30,
+  "ativo": true,
+  "criado_em": "2026-12-01T00:14:06.566000-03:00"
 }
 ```
 
