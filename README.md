@@ -11,7 +11,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.12+-0284C7?style=flat-square" alt="Python 3.12+" />
-  <img src="https://img.shields.io/badge/django-6.1-0F766E?style=flat-square" alt="Django 6.1" />
+  <img src="https://img.shields.io/badge/django-6.0-0F766E?style=flat-square" alt="Django 6.0" />
+  <img src="https://img.shields.io/badge/mysql-8.0-0284C7?style=flat-square" alt="MySQL 8.0" />
   <img src="https://img.shields.io/badge/drf-3.18-EA580C?style=flat-square" alt="DRF 3.18" />
   <img src="https://img.shields.io/badge/suite-20%20testes%20ok-16A34A?style=flat-square" alt="Testes OK" />
 </p>
@@ -36,19 +37,52 @@ Backend REST construído para o **Grupo 26** (Programa Trilhas), voltado à oper
 
 ## Início Rápido
 
-Clone o repositório, crie o ambiente virtual e suba o servidor com os 3 pacotes da fixture:
+### Pré-requisitos
 
+- Python 3.12+ e Git
+- Docker (Docker Desktop no Windows e macOS; Docker Engine com o plugin Compose no Linux)
+- **Somente Linux:** bibliotecas para compilar o `mysqlclient`
+  - Fedora: `sudo dnf install gcc python3-devel mysql-devel pkgconf-pkg-config`
+  - Ubuntu/Debian: `sudo apt install build-essential python3-dev default-libmysqlclient-dev pkg-config`
+
+### Passo a passo
+
+**1. Clonar o repositório**
 ```bash
 git clone https://github.com/yohana-costa/grupo26-agencia-viagens-api.git
 cd grupo26-agencia-viagens-api
+```
 
-# Ambiente virtual (macOS/Linux)
+**2. Criar o `.env`** a partir do molde e definir as senhas. `MYSQL_PASSWORD` e `DB_PASSWORD` precisam ter o mesmo valor.
+```bash
+# Linux e macOS
+cp .env.example .env
+# Windows (PowerShell)
+Copy-Item .env.example .env
+```
+> O `.env` fica só na sua máquina (está no `.gitignore`). Nunca suba esse arquivo para o repositório.
+
+**3. Subir o banco MySQL com Docker** e esperar o status `healthy`:
+```bash
+docker compose up -d
+docker compose ps
+```
+
+**4. Criar o ambiente virtual e instalar as dependências**
+```bash
+# Linux e macOS
 python3 -m venv .venv && source .venv/bin/activate
-# No Windows PowerShell: python -m venv .venv; .\.venv\Scripts\Activate.ps1
+# Windows (PowerShell)
+python -m venv .venv; .\.venv\Scripts\Activate.ps1
 
 pip install -r requirements.txt
+```
+
+**5. Criar as tabelas, carregar os dados de exemplo, criar o superusuário e rodar**
+```bash
 python manage.py migrate
 python manage.py loaddata pacotes/fixtures/pacotes.json
+python manage.py createsuperuser
 python manage.py runserver
 ```
 
@@ -57,7 +91,11 @@ python manage.py runserver
 Endereços locais:
 - API: `http://127.0.0.1:8000/api/pacotes/`
 - Resumo: `http://127.0.0.1:8000/api/pacotes/resumo/`
-- Admin: `http://127.0.0.1:8000/admin/` (crie um acesso com `python manage.py createsuperuser`)
+- Admin: `http://127.0.0.1:8000/admin/` (use o superusuário criado no passo 5)
+
+### Por que o Django está na versão 6.0?
+
+O Django 6.1 deixou de oferecer suporte ao MySQL anterior à versão 8.4. Como este projeto usa o **MySQL 8.0** em Docker, o `requirements.txt` fixa o **Django 6.0** (`Django==6.0.11`), que funciona com o MySQL 8.0. Por isso, não atualize o Django para a 6.1 sem antes trocar a imagem do banco no `docker-compose.yml` para `mysql:8.4`.
 
 ---
 
@@ -76,7 +114,7 @@ graph TD
     SERIALIZER --> MODEL["models.Pacote"]
     SERVICE --> MODEL
     SERVICE_R --> MODEL
-    MODEL --> SQLITE[("SQLite")]
+    MODEL --> MYSQL[("MySQL 8.0 (Docker)")]
 ```
 
 | Camada / Pasta | Responsabilidade |
