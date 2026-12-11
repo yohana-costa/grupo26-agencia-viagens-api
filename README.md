@@ -11,7 +11,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.12+-0284C7?style=flat-square" alt="Python 3.12+" />
-  <img src="https://img.shields.io/badge/django-6.1-0F766E?style=flat-square" alt="Django 6.1" />
+  <img src="https://img.shields.io/badge/django-6.0-0F766E?style=flat-square" alt="Django 6.0" />
+  <img src="https://img.shields.io/badge/mysql-8.0-0284C7?style=flat-square" alt="MySQL 8.0" />
   <img src="https://img.shields.io/badge/drf-3.18-EA580C?style=flat-square" alt="DRF 3.18" />
   <img src="https://img.shields.io/badge/suite-20%20testes%20ok-16A34A?style=flat-square" alt="Testes OK" />
 </p>
@@ -76,7 +77,7 @@ graph TD
     SERIALIZER --> MODEL["models.Pacote"]
     SERVICE --> MODEL
     SERVICE_R --> MODEL
-    MODEL --> SQLITE[("SQLite")]
+    MODEL --> MYSQL[("MySQL 8.0 (Docker)")]
 ```
 
 | Camada / Pasta | Responsabilidade |
