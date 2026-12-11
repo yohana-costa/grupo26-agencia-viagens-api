@@ -93,6 +93,10 @@ Endereços locais:
 - Resumo: `http://127.0.0.1:8000/api/pacotes/resumo/`
 - Admin: `http://127.0.0.1:8000/admin/` (use o superusuário criado no passo 5)
 
+### Por que o Django está na versão 6.0?
+
+O Django 6.1 deixou de oferecer suporte ao MySQL anterior à versão 8.4. Como este projeto usa o **MySQL 8.0** em Docker, o `requirements.txt` fixa o **Django 6.0** (`Django==6.0.11`), que funciona com o MySQL 8.0. Por isso, não atualize o Django para a 6.1 sem antes trocar a imagem do banco no `docker-compose.yml` para `mysql:8.4`.
+
 ---
 
 ## Arquitetura em Camadas
