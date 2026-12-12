@@ -4,7 +4,7 @@
 GET {{baseUrl}}/api/pacotes/
 
 ### 2. Filtrar por destino e preço máximo (200)
-GET {{baseUrl}}/api/pacotes/?destino=Noronha
+GET {{baseUrl}}/api/pacotes/?destino=2
 
 ###
 GET {{baseUrl}}/api/pacotes/?preco_max=3200.00&ordering=-preco
@@ -20,7 +20,7 @@ POST {{baseUrl}}/api/pacotes/
 Content-Type: application/json
 
 {
-  "destino": "Bonito",
+  "destino": 1,
   "descricao": "Flutuação em águas cristalinas e grutas.",
   "preco": "2890.00",
   "data_saida": "2027-09-15",
@@ -51,7 +51,7 @@ POST {{baseUrl}}/api/pacotes/
 Content-Type: application/json
 
 {
-  "destino": "Salvador",
+  "destino": 1,
   "preco": "-50.00",
   "data_saida": "2020-01-01",
   "duracao_dias": 4,
@@ -64,3 +64,40 @@ GET {{baseUrl}}/api/pacotes/99999/
 
 ### 10. Método não permitido na coleção (405 Method Not Allowed)
 DELETE {{baseUrl}}/api/pacotes/
+
+### 11. Cadastrar destino (201)
+POST {{baseUrl}}/api/destinos/
+Content-Type: application/json
+
+{
+  "cidade": "Bonito",
+  "pais": "Brasil",
+  "descricao": "Rios de águas cristalinas e grutas no Mato Grosso do Sul.",
+  "atracoes": "Gruta do Lago Azul, Rio Sucuri"
+}
+
+### 12. Cadastrar cliente (201)
+POST {{baseUrl}}/api/clientes/
+Content-Type: application/json
+
+{
+  "nome": "Maria Souza",
+  "cpf": "12345678901",
+  "passaporte": "AB123456",
+  "telefone": "98991234567"
+}
+
+### 13. Criar reserva (201)
+POST {{baseUrl}}/api/reservas/
+Content-Type: application/json
+
+{
+  "pacote": 1,
+  "cliente": 1,
+  "quantidade_pessoas": 2,
+  "valor_total": "5000.00",
+  "status": "confirmada"
+}
+
+### 14. Apagar destino que possui pacotes (409 Conflict)
+DELETE {{baseUrl}}/api/destinos/1/
