@@ -23,3 +23,6 @@ htmlcov/
 Thumbs.db
 .vscode/
 .idea/
+
+# Backups do banco
+backups/
