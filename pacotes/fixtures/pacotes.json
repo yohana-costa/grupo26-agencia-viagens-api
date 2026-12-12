@@ -1,47 +1,77 @@
 [
-{
-  "model": "pacotes.pacote",
-  "pk": 1,
-  "fields": {
-    "destino": "Lençóis Maranhenses",
-    "descricao": "",
-    "preco": "2500.00",
-    "data_saida": "2027-03-15",
-    "duracao_dias": 5,
-    "vagas_total": 20,
-    "vagas_disponiveis": 20,
-    "ativo": true,
-    "criado_em": "2026-12-01T03:09:46.419Z"
+  {
+    "model": "pacotes.destino",
+    "pk": 1,
+    "fields": {
+      "cidade": "Lençóis Maranhenses",
+      "pais": "Brasil",
+      "descricao": "Dunas de areia branca e lagoas cristalinas no Maranhão.",
+      "atracoes": "Lagoa Azul, Lagoa Bonita, Passeio 4x4"
+    }
+  },
+  {
+    "model": "pacotes.destino",
+    "pk": 2,
+    "fields": {
+      "cidade": "Fernando de Noronha",
+      "pais": "Brasil",
+      "descricao": "Arquipélago vulcânico com praias preservadas e vida marinha.",
+      "atracoes": "Baía do Sancho, Baía dos Porcos, Mergulho"
+    }
+  },
+  {
+    "model": "pacotes.destino",
+    "pk": 3,
+    "fields": {
+      "cidade": "Gramado",
+      "pais": "Brasil",
+      "descricao": "Destino na Serra Gaúcha com clima ameno e arquitetura europeia.",
+      "atracoes": "Lago Negro, Rua Coberta, Mini Mundo"
+    }
+  },
+  {
+    "model": "pacotes.pacote",
+    "pk": 1,
+    "fields": {
+      "destino": 1,
+      "descricao": "",
+      "preco": "2500.00",
+      "data_saida": "2027-03-15",
+      "duracao_dias": 5,
+      "vagas_total": 20,
+      "vagas_disponiveis": 20,
+      "ativo": true,
+      "criado_em": "2026-12-01T03:09:46.419Z"
+    }
+  },
+  {
+    "model": "pacotes.pacote",
+    "pk": 2,
+    "fields": {
+      "destino": 2,
+      "descricao": "",
+      "preco": "4800.00",
+      "data_saida": "2027-05-10",
+      "duracao_dias": 7,
+      "vagas_total": 15,
+      "vagas_disponiveis": 2,
+      "ativo": true,
+      "criado_em": "2026-12-01T03:13:07.227Z"
+    }
+  },
+  {
+    "model": "pacotes.pacote",
+    "pk": 3,
+    "fields": {
+      "destino": 3,
+      "descricao": "",
+      "preco": "3200.00",
+      "data_saida": "2027-07-20",
+      "duracao_dias": 4,
+      "vagas_total": 30,
+      "vagas_disponiveis": 30,
+      "ativo": true,
+      "criado_em": "2026-12-01T03:14:06.566Z"
+    }
   }
-},
-{
-  "model": "pacotes.pacote",
-  "pk": 2,
-  "fields": {
-    "destino": "Fernando de Noronha",
-    "descricao": "",
-    "preco": "4800.00",
-    "data_saida": "2027-05-10",
-    "duracao_dias": 7,
-    "vagas_total": 15,
-    "vagas_disponiveis": 2,
-    "ativo": true,
-    "criado_em": "2026-12-01T03:13:07.227Z"
-  }
-},
-{
-  "model": "pacotes.pacote",
-  "pk": 3,
-  "fields": {
-    "destino": "Gramado",
-    "descricao": "",
-    "preco": "3200.00",
-    "data_saida": "2027-07-20",
-    "duracao_dias": 4,
-    "vagas_total": 30,
-    "vagas_disponiveis": 30,
-    "ativo": true,
-    "criado_em": "2026-12-01T03:14:06.566Z"
-  }
-}
 ]

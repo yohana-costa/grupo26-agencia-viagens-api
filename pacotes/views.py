@@ -1,13 +1,20 @@
 from decimal import Decimal, InvalidOperation
 
+from django.db.models.deletion import ProtectedError
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
-from .models import Pacote
+from .models import Cliente, Destino, Pacote, Reserva
 from .pagination import PacotePagination
-from .serializers import PacoteSerializer, ReservaInputSerializer
+from .serializers import (
+    ClienteSerializer,
+    DestinoSerializer,
+    PacoteSerializer,
+    ReservaInputSerializer,
+    ReservaSerializer,
+)
 from .services import (
     ReservaConflitoError,
     obter_resumo_operacional,
@@ -24,14 +31,87 @@ def _parse_bool_param(valor: str, campo: str) -> bool:
     raise ValidationError({campo: f"Use 'true' ou 'false' para o filtro {campo}."})
 
 
-class PacoteViewSet(viewsets.ModelViewSet):
-    """Gerencia o ciclo completo de pacotes turísticos e suas reservas."""
+class ProtectedDestroyMixin:
+    protected_message = (
+        "Não é possível apagar este registro pois ele está em uso."
+    )
 
-    queryset = Pacote.objects.all()
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        try:
+            self.perform_destroy(instance)
+        except ProtectedError:
+            return Response(
+                {"erro": self.protected_message},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DestinoViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
+    queryset = Destino.objects.all()
+    serializer_class = DestinoSerializer
+    pagination_class = PacotePagination
+    filter_backends = (filters.SearchFilter, filters.OrderingFilter)
+    search_fields = ("cidade", "pais")
+    ordering_fields = ("cidade", "pais")
+    ordering = ("cidade", "pais")
+    protected_message = (
+        "Não é possível apagar este destino pois existem pacotes vinculados a ele."
+    )
+
+
+class ClienteViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
+    queryset = Cliente.objects.all()
+    serializer_class = ClienteSerializer
+    pagination_class = PacotePagination
+    filter_backends = (filters.SearchFilter, filters.OrderingFilter)
+    search_fields = ("nome", "cpf")
+    ordering_fields = ("nome",)
+    ordering = ("nome",)
+    protected_message = (
+        "Não é possível apagar este cliente pois existem reservas vinculadas a ele."
+    )
+
+
+class ReservaViewSet(viewsets.ModelViewSet):
+    queryset = Reserva.objects.select_related("pacote", "cliente").all()
+    serializer_class = ReservaSerializer
+    pagination_class = PacotePagination
+    filter_backends = (filters.OrderingFilter,)
+    ordering_fields = ("data_reserva", "valor_total", "status")
+    ordering = ("-data_reserva",)
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        params = self.request.query_params
+
+        if status_param := params.get("status", "").strip():
+            qs = qs.filter(status=status_param)
+
+        if pacote_raw := params.get("pacote", "").strip():
+            if not pacote_raw.isdigit():
+                raise ValidationError(
+                    {"pacote": "Informe um ID numérico válido para o filtro pacote."}
+                )
+            qs = qs.filter(pacote_id=int(pacote_raw))
+
+        if cliente_raw := params.get("cliente", "").strip():
+            if not cliente_raw.isdigit():
+                raise ValidationError(
+                    {"cliente": "Informe um ID numérico válido para o filtro cliente."}
+                )
+            qs = qs.filter(cliente_id=int(cliente_raw))
+
+        return qs
+
+
+class PacoteViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
+    queryset = Pacote.objects.select_related("destino").all()
     serializer_class = PacoteSerializer
     pagination_class = PacotePagination
     filter_backends = (filters.SearchFilter, filters.OrderingFilter)
-    search_fields = ("destino", "descricao")
+    search_fields = ("destino__cidade", "descricao")
     ordering_fields = (
         "data_saida",
         "preco",
@@ -40,13 +120,20 @@ class PacoteViewSet(viewsets.ModelViewSet):
         "criado_em",
     )
     ordering = ("data_saida",)
+    protected_message = (
+        "Não é possível apagar este pacote pois existem reservas vinculadas a ele."
+    )
 
     def get_queryset(self):
         qs = super().get_queryset()
         params = self.request.query_params
 
-        if destino := params.get("destino", "").strip():
-            qs = qs.filter(destino__icontains=destino)
+        if destino_raw := params.get("destino", "").strip():
+            if not destino_raw.isdigit():
+                raise ValidationError(
+                    {"destino": "Informe um ID numérico válido para o filtro destino."}
+                )
+            qs = qs.filter(destino_id=int(destino_raw))
 
         if preco_max_raw := params.get("preco_max", "").strip():
             try:
