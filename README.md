@@ -213,6 +213,16 @@ erDiagram
 
 Foi usado `PROTECT` em todas as relações, e não `CASCADE`, porque apagar um registro "pai" removeria em cascata reservas e valores já registrados, o que causaria perda de dados sem aviso.
 
+### Prints do DBeaver
+
+Conexão feita no DBeaver (host `127.0.0.1`, porta `3306`, banco `agencia_db`, usuário `agencia_user`) e as tabelas criadas pelas migrations:
+
+![Tabelas criadas no MySQL, vistas no DBeaver](./docs/dbeaver-tabelas.png)
+
+Diagrama (*View Diagram*) das 4 tabelas do projeto, com as chaves estrangeiras:
+
+![Diagrama das tabelas no DBeaver](./docs/dbeaver-diagrama.png)
+
 ---
 
 ## Rotas e Parâmetros
