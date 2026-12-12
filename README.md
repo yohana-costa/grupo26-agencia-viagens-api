@@ -97,6 +97,26 @@ Endereços locais:
 
 O Django 6.1 deixou de oferecer suporte ao MySQL anterior à versão 8.4. Como este projeto usa o **MySQL 8.0** em Docker, o `requirements.txt` fixa o **Django 6.0** (`Django==6.0.11`), que funciona com o MySQL 8.0. Por isso, não atualize o Django para a 6.1 sem antes trocar a imagem do banco no `docker-compose.yml` para `mysql:8.4`.
 
+## Backup e Restauração do Banco
+
+O MySQL roda no container `db`, então o `mysqldump` é executado dentro dele. As credenciais vêm das variáveis do próprio container (as mesmas do `.env`), sem precisar digitá-las.
+
+**Gerar o backup** (cria o arquivo `backups/backup.sql`):
+```bash
+mkdir -p backups
+docker compose exec db sh -c 'mysqldump --no-tablespaces -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' > backups/backup.sql
+```
+
+**Restaurar o backup** (sobrescreve as tabelas atuais com o conteúdo do arquivo):
+```bash
+docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < backups/backup.sql
+```
+
+> - A opção `--no-tablespaces` é necessária porque o usuário da aplicação não é administrador do MySQL.
+> - O aviso `Using a password on the command line interface can be insecure` é esperado e inofensivo neste uso local.
+> - A pasta `backups/` está no `.gitignore`, porque o arquivo pode conter dados reais.
+> - No Windows, rode esses comandos no **Git Bash** ou no **CMD**. O PowerShell altera a codificação do arquivo gerado e não aceita o operador `<`.
+
 ---
 
 ## Arquitetura em Camadas
