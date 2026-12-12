@@ -27,7 +27,7 @@ Backend REST construído para o **Grupo 26** (Programa Trilhas), voltado à oper
 
 ### Principais entregas
 
-- Cadastro, consulta, edição total/parcial e remoção de pacotes turísticos (`/api/pacotes/`)
+- CRUD completo de quatro entidades: pacotes (`/api/pacotes/`), destinos (`/api/destinos/`), clientes (`/api/clientes/`) e reservas (`/api/reservas/`), com `409 Conflict` ao apagar registros em uso
 - Camada de serviços isolada (`pacotes/services.py`) para reserva atômica (`select_for_update`) e resumo operacional em 1 consulta SQL
 - Paginação (`?page=`, `?page_size=`), filtros (`?destino=`, `?preco_max=`, `?ativo=`, `?apenas_disponiveis=`), busca (`?search=`) e ordenação (`?ordering=`)
 - Validações de domínio em português no serializer (preço positivo, data futura e vagas disponíveis limitadas ao total)
@@ -139,10 +139,10 @@ graph TD
 
 | Camada / Pasta | Responsabilidade |
 |---|---|
-| `pacotes/models.py` | Entidade `Pacote` (9 campos + `id`), ordenação padrão por `data_saida` |
-| `pacotes/serializers.py` | Validações em PT-BR e contrato JSON explícito (`read_only_fields = ["id", "criado_em"]`) |
+| `pacotes/models.py` | Entidades `Destino`, `Cliente`, `Pacote` e `Reserva`, com chaves estrangeiras `PROTECT` |
+| `pacotes/serializers.py` | Um serializer por entidade, validações em PT-BR e contrato JSON explícito (relações enviadas como ID) |
 | `pacotes/services.py` | Lógica transacional de reservas (`ReservaConflitoError`) e agregação do resumo |
-| `pacotes/views.py` | `PacoteViewSet`, filtros de queryset, ação `reservar` e view `resumo` |
+| `pacotes/views.py` | `ViewSet` de Destino, Cliente, Pacote e Reserva, filtros de queryset, ação `reservar`, view `resumo` e erro `409` ao apagar registro em uso |
 | `pacotes/pagination.py` | Paginação configurável (`page_size = 10`, limite `50`) |
 | `pacotes/admin.py` | Admin customizado com preço formatado em `R$` e coluna de ocupação |
 | `pacotes/tests/` | Testes automatizados divididos por domínio (`crud`, `validacoes`, `reservas`, `filtros_resumo`) |
@@ -701,6 +701,10 @@ Resposta (`200 OK`):
 - **`preco > 0`**: `"O preço do pacote deve ser maior que zero."`
 - **`data_saida` futura**: `"A data de saída deve estar no futuro."`
 - **`vagas_disponiveis <= vagas_total`**: `"O número de vagas disponíveis não pode ser maior que o total de vagas."`
+- **`cpf` do cliente**: `"O CPF deve conter exatamente 11 dígitos numéricos."` (e não pode se repetir)
+- **Destino único**: não é possível cadastrar a mesma combinação de `cidade` e `pais` duas vezes
+- **Referências válidas**: `destino` (no pacote) e `pacote`/`cliente` (na reserva) devem ser IDs existentes, senão `400`
+- **Apagar registro em uso**: destino com pacotes, pacote com reservas e cliente com reservas retornam `409` (`on_delete=PROTECT`)
 - **Status HTTP cobertos**: `200`, `201`, `204`, `400` (validação/filtro inválido), `404` (ID inexistente), `405` (verbo não permitido na coleção) e `409` (falta de vagas ou pacote inativo na reserva).
 
 ---
