@@ -5,11 +5,11 @@ from django.db import transaction
 from django.db.models import Avg, Count, Max, Min, Q, Sum
 from django.db.models.functions import Coalesce
 
-from .models import Pacote
+from .models import Destino, Pacote
 
 
 class ReservaConflitoError(Exception):
-    """Erro de domínio disparado quando uma reserva não pode ser concluída."""
+    """Erro disparado quando uma reserva não pode ser concluída."""
 
     def __init__(self, mensagem: str, detalhes: dict | None = None):
         super().__init__(mensagem)
@@ -29,6 +29,7 @@ class ResultadoResumo:
     preco_medio: str | None
     menor_preco: str | None
     maior_preco: str | None
+    pacotes_por_destino: list
 
     def to_dict(self) -> dict:
         return {
@@ -42,6 +43,7 @@ class ResultadoResumo:
             "preco_medio": self.preco_medio,
             "menor_preco": self.menor_preco,
             "maior_preco": self.maior_preco,
+            "pacotes_por_destino": self.pacotes_por_destino,
         }
 
 
@@ -75,7 +77,7 @@ def _fmt_moeda(valor) -> str | None:
 
 
 def obter_resumo_operacional() -> dict:
-    """Agrega estatísticas de pacotes, ocupação e preços em uma única query."""
+    """Agrega estatísticas de pacotes, ocupação, preços e totais por destino."""
     dados = Pacote.objects.aggregate(
         total_pacotes=Count("id"),
         pacotes_ativos=Count("id", filter=Q(ativo=True)),
@@ -86,6 +88,12 @@ def obter_resumo_operacional() -> dict:
         preco_medio=Avg("preco"),
         menor_preco=Min("preco"),
         maior_preco=Max("preco"),
+    )
+
+    por_destino = list(
+        Destino.objects.annotate(total_pacotes=Count("pacotes"))
+        .values("id", "cidade", "pais", "total_pacotes")
+        .order_by("-total_pacotes", "cidade")
     )
 
     resumo = ResultadoResumo(
@@ -99,5 +107,6 @@ def obter_resumo_operacional() -> dict:
         preco_medio=_fmt_moeda(dados["preco_medio"]),
         menor_preco=_fmt_moeda(dados["menor_preco"]),
         maior_preco=_fmt_moeda(dados["maior_preco"]),
+        pacotes_por_destino=por_destino,
     )
     return resumo.to_dict()
