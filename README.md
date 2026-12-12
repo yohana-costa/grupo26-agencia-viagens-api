@@ -227,26 +227,71 @@ Diagrama (*View Diagram*) das 4 tabelas do projeto, com as chaves estrangeiras:
 
 ## Rotas e Parâmetros
 
+O roteador DRF expõe 4 recursos sob `/api/`. Todas as listas são paginadas.
+
+### Destinos — `/api/destinos/`
+
+| Verbo | Caminho | Finalidade | Status |
+|---|---|---|---|
+| `GET` | `/api/destinos/` | Lista paginada de destinos | `200` |
+| `POST` | `/api/destinos/` | Cria um destino | `201` / `400` |
+| `GET` | `/api/destinos/{id}/` | Detalha um destino | `200` / `404` |
+| `PUT` | `/api/destinos/{id}/` | Substitui todos os campos | `200` / `400` |
+| `PATCH` | `/api/destinos/{id}/` | Atualiza campos específicos | `200` / `400` |
+| `DELETE` | `/api/destinos/{id}/` | Remove o destino | `204` / `404` / `409` (tem pacotes) |
+
+### Clientes — `/api/clientes/`
+
+| Verbo | Caminho | Finalidade | Status |
+|---|---|---|---|
+| `GET` | `/api/clientes/` | Lista paginada de clientes | `200` |
+| `POST` | `/api/clientes/` | Cria um cliente | `201` / `400` |
+| `GET` | `/api/clientes/{id}/` | Detalha um cliente | `200` / `404` |
+| `PUT` | `/api/clientes/{id}/` | Substitui todos os campos | `200` / `400` |
+| `PATCH` | `/api/clientes/{id}/` | Atualiza campos específicos | `200` / `400` |
+| `DELETE` | `/api/clientes/{id}/` | Remove o cliente | `204` / `404` / `409` (tem reservas) |
+
+### Pacotes — `/api/pacotes/`
+
 | Verbo | Caminho | Finalidade | Status |
 |---|---|---|---|
 | `GET` | `/api/pacotes/` | Lista paginada de pacotes | `200` |
-| `POST` | `/api/pacotes/` | Cria um novo pacote | `201` |
+| `POST` | `/api/pacotes/` | Cria um pacote (`destino` = ID) | `201` / `400` |
 | `GET` | `/api/pacotes/{id}/` | Detalha um pacote | `200` / `404` |
-| `PUT` | `/api/pacotes/{id}/` | Substitui todos os campos do pacote | `200` / `400` |
+| `PUT` | `/api/pacotes/{id}/` | Substitui todos os campos | `200` / `400` |
 | `PATCH` | `/api/pacotes/{id}/` | Atualiza campos específicos | `200` / `400` |
-| `DELETE` | `/api/pacotes/{id}/` | Remove o pacote | `204` / `404` |
-| `GET` | `/api/pacotes/resumo/` | Métricas consolidadas de pacotes, vagas e preços | `200` |
+| `DELETE` | `/api/pacotes/{id}/` | Remove o pacote | `204` / `404` / `409` (tem reservas) |
+| `GET` | `/api/pacotes/resumo/` | Métricas de pacotes, vagas, preços e pacotes por destino | `200` |
 | `POST` | `/api/pacotes/{id}/reservar/` | Reserva `quantidade` vagas (padrão `1`) | `200` / `409` |
 
-### Query strings disponíveis em `GET /api/pacotes/`
+### Reservas — `/api/reservas/`
 
-- `?destino=Noronha` — busca parcial case-insensitive no destino
+| Verbo | Caminho | Finalidade | Status |
+|---|---|---|---|
+| `GET` | `/api/reservas/` | Lista paginada de reservas | `200` |
+| `POST` | `/api/reservas/` | Cria uma reserva (`pacote` e `cliente` = IDs) | `201` / `400` |
+| `GET` | `/api/reservas/{id}/` | Detalha uma reserva | `200` / `404` |
+| `PUT` | `/api/reservas/{id}/` | Substitui todos os campos | `200` / `400` |
+| `PATCH` | `/api/reservas/{id}/` | Atualiza campos específicos | `200` / `400` |
+| `DELETE` | `/api/reservas/{id}/` | Remove a reserva | `204` / `404` |
+
+### Query strings disponíveis
+
+**`GET /api/pacotes/`**
+
+- `?destino=1` — filtra pelo **ID** do destino (`400` se não for número)
 - `?preco_max=3200.00` — filtra pacotes até o valor informado (`400` se inválido ou negativo)
 - `?ativo=true` — filtra por status ativo/inativo (`true` ou `false`)
 - `?apenas_disponiveis=true` — exibe somente pacotes com `vagas_disponiveis > 0`
-- `?search=Gramado` — busca textual em `destino` e `descricao`
+- `?search=Gramado` — busca textual na cidade do destino e na descrição
 - `?ordering=-preco` — ordena por `data_saida`, `preco`, `duracao_dias`, `vagas_disponiveis` ou `criado_em`
 - `?page=1&page_size=2` — paginação customizável
+
+**`GET /api/destinos/`**: `?search=Gramado` (cidade ou país) e `?ordering=pais`
+
+**`GET /api/clientes/`**: `?search=Maria` (nome ou CPF) e `?ordering=nome`
+
+**`GET /api/reservas/`**: `?status=confirmada`, `?pacote=1`, `?cliente=1` e `?ordering=-valor_total`
 
 ---
 
