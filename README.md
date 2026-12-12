@@ -309,7 +309,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 ```json
 {
   "id": 2,
-  "destino": "Fernando de Noronha",
+  "destino": 2,
   "descricao": "",
   "preco": "4800.00",
   "data_saida": "2027-05-10",
@@ -347,7 +347,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
   "results": [
     {
       "id": 1,
-      "destino": "Lençóis Maranhenses",
+      "destino": 1,
       "descricao": "",
       "preco": "2500.00",
       "data_saida": "2027-03-15",
@@ -359,7 +359,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
     },
     {
       "id": 2,
-      "destino": "Fernando de Noronha",
+      "destino": 2,
       "descricao": "",
       "preco": "4800.00",
       "data_saida": "2027-05-10",
@@ -371,7 +371,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
     },
     {
       "id": 3,
-      "destino": "Gramado",
+      "destino": 3,
       "descricao": "",
       "preco": "3200.00",
       "data_saida": "2027-07-20",
@@ -393,7 +393,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 ```json
 {
   "id": 1,
-  "destino": "Lençóis Maranhenses",
+  "destino": 1,
   "descricao": "",
   "preco": "2500.00",
   "data_saida": "2027-03-15",
@@ -419,7 +419,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 **Requisição:**
 ```json
 {
-  "destino": "Bonito",
+  "destino": 4,
   "descricao": "Flutuação em águas cristalinas e passeio nas grutas.",
   "preco": "2890.00",
   "data_saida": "2027-09-15",
@@ -434,7 +434,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 ```json
 {
   "id": 4,
-  "destino": "Bonito",
+  "destino": 4,
   "descricao": "Flutuação em águas cristalinas e passeio nas grutas.",
   "preco": "2890.00",
   "data_saida": "2027-09-15",
@@ -449,7 +449,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 **Dados inválidos (`400 Bad Request`)** — preço negativo e data no passado:
 ```json
 {
-  "destino": "Bonito",
+  "destino": 4,
   "preco": "-10.00",
   "data_saida": "2020-01-01",
   "duracao_dias": 5,
@@ -476,7 +476,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 **PUT `/api/pacotes/1/`** — substitui todos os campos. Requisição:
 ```json
 {
-  "destino": "Lençóis Maranhenses",
+  "destino": 1,
   "descricao": "Roteiro completo com Lagoa Azul e Rio Preguiças.",
   "preco": "2750.00",
   "data_saida": "2027-03-15",
@@ -490,7 +490,7 @@ Resposta (`200 OK`):
 ```json
 {
   "id": 1,
-  "destino": "Lençóis Maranhenses",
+  "destino": 1,
   "descricao": "Roteiro completo com Lagoa Azul e Rio Preguiças.",
   "preco": "2750.00",
   "data_saida": "2027-03-15",
@@ -512,7 +512,7 @@ Resposta (`200 OK`):
 ```json
 {
   "id": 3,
-  "destino": "Gramado",
+  "destino": 3,
   "descricao": "",
   "preco": "3100.00",
   "data_saida": "2027-07-20",
@@ -541,7 +541,155 @@ Resposta (`200 OK`):
   "vagas_ocupadas": 13,
   "preco_medio": "3500.00",
   "menor_preco": "2500.00",
-  "maior_preco": "4800.00"
+  "maior_preco": "4800.00",
+  "pacotes_por_destino": [
+    {
+      "id": 2,
+      "cidade": "Fernando de Noronha",
+      "pais": "Brasil",
+      "total_pacotes": 1
+    },
+    {
+      "id": 3,
+      "cidade": "Gramado",
+      "pais": "Brasil",
+      "total_pacotes": 1
+    },
+    {
+      "id": 1,
+      "cidade": "Lençóis Maranhenses",
+      "pais": "Brasil",
+      "total_pacotes": 1
+    }
+  ]
+}
+```
+</details>
+
+<details>
+<summary><strong>Destinos — POST /api/destinos/ (201 Created), duplicado (400) e DELETE em uso (409)</strong></summary>
+
+**Requisição:**
+```json
+{
+  "cidade": "Bonito",
+  "pais": "Brasil",
+  "descricao": "Rios de águas cristalinas e grutas no Mato Grosso do Sul.",
+  "atracoes": "Gruta do Lago Azul, Rio Sucuri"
+}
+```
+
+**Resposta (`201 Created`):**
+```json
+{
+  "id": 4,
+  "cidade": "Bonito",
+  "pais": "Brasil",
+  "descricao": "Rios de águas cristalinas e grutas no Mato Grosso do Sul.",
+  "atracoes": "Gruta do Lago Azul, Rio Sucuri"
+}
+```
+
+**Cidade e país já cadastrados (`400 Bad Request`)** — ao repetir `Gramado` / `Brasil`:
+```json
+{
+  "non_field_errors": [
+    "Os campos cidade, pais devem criar um set único."
+  ]
+}
+```
+
+**`DELETE /api/destinos/1/` com pacotes vinculados (`409 Conflict`):**
+```json
+{
+  "erro": "Não é possível apagar este destino pois existem pacotes vinculados a ele."
+}
+```
+</details>
+
+<details>
+<summary><strong>Clientes — POST /api/clientes/ (201 Created), CPF inválido (400) e DELETE em uso (409)</strong></summary>
+
+**Requisição:**
+```json
+{
+  "nome": "Maria Souza",
+  "cpf": "12345678901",
+  "passaporte": "AB123456",
+  "telefone": "98991234567"
+}
+```
+
+**Resposta (`201 Created`):**
+```json
+{
+  "id": 1,
+  "nome": "Maria Souza",
+  "cpf": "12345678901",
+  "passaporte": "AB123456",
+  "telefone": "98991234567"
+}
+```
+
+**CPF com menos de 11 dígitos (`400 Bad Request`):**
+```json
+{
+  "cpf": [
+    "O CPF deve conter exatamente 11 dígitos numéricos."
+  ]
+}
+```
+
+**CPF já cadastrado (`400 Bad Request`):**
+```json
+{
+  "cpf": [
+    "cliente com este cpf já existe."
+  ]
+}
+```
+
+**`DELETE /api/clientes/1/` com reservas vinculadas (`409 Conflict`):**
+```json
+{
+  "erro": "Não é possível apagar este cliente pois existem reservas vinculadas a ele."
+}
+```
+</details>
+
+<details>
+<summary><strong>Reservas — POST /api/reservas/ (201 Created) e pacote inexistente (400)</strong></summary>
+
+**Requisição:**
+```json
+{
+  "pacote": 1,
+  "cliente": 1,
+  "quantidade_pessoas": 2,
+  "valor_total": "5000.00",
+  "status": "confirmada"
+}
+```
+
+**Resposta (`201 Created`):**
+```json
+{
+  "id": 1,
+  "pacote": 1,
+  "cliente": 1,
+  "quantidade_pessoas": 2,
+  "valor_total": "5000.00",
+  "data_reserva": "2026-12-12T18:19:45.306990-03:00",
+  "status": "confirmada"
+}
+```
+
+**Pacote inexistente (`400 Bad Request`)** — ao enviar `"pacote": 999`:
+```json
+{
+  "pacote": [
+    "Pacote não encontrado. Informe um ID válido."
+  ]
 }
 ```
 </details>
