@@ -127,6 +127,72 @@ graph TD
 | `pacotes/admin.py` | Admin customizado com preço formatado em `R$` e coluna de ocupação |
 | `pacotes/tests/` | Testes automatizados divididos por domínio (`crud`, `validacoes`, `reservas`, `filtros_resumo`) |
 
+## Modelo de Dados
+
+### Diagrama ER
+
+```mermaid
+erDiagram
+    DESTINO ||--o{ PACOTE : possui
+    PACOTE ||--o{ RESERVA : recebe
+    CLIENTE ||--o{ RESERVA : faz
+
+    DESTINO {
+        bigint id PK
+        varchar cidade
+        varchar pais
+        text descricao
+        text atracoes
+    }
+    CLIENTE {
+        bigint id PK
+        varchar nome
+        varchar cpf UK
+        varchar passaporte
+        varchar telefone
+    }
+    PACOTE {
+        bigint id PK
+        bigint destino_id FK
+        text descricao
+        decimal preco
+        date data_saida
+        int duracao_dias
+        int vagas_total
+        int vagas_disponiveis
+        boolean ativo
+        datetime criado_em
+    }
+    RESERVA {
+        bigint id PK
+        bigint pacote_id FK
+        bigint cliente_id FK
+        int quantidade_pessoas
+        decimal valor_total
+        datetime data_reserva
+        varchar status
+    }
+```
+
+### Entidades
+
+| Entidade | Campos | Restrições e ordenação |
+|---|---|---|
+| `Destino` | `cidade` (Char 80), `pais` (Char 60), `descricao` (Text), `atracoes` (Text, opcional) | Único: (`cidade`, `pais`). Ordenação: `cidade`, `pais` |
+| `Cliente` | `nome` (Char 120), `cpf` (Char 11), `passaporte` (Char 20, opcional), `telefone` (Char 15) | `cpf` único. Ordenação: `nome` |
+| `Pacote` | `destino` (FK), `descricao` (Text, opcional), `preco` (Decimal 10,2), `data_saida` (Date), `duracao_dias`, `vagas_total`, `vagas_disponiveis` (inteiros positivos), `ativo` (Boolean), `criado_em` (automático) | Ordenação: `data_saida`, `id` |
+| `Reserva` | `pacote` (FK), `cliente` (FK), `quantidade_pessoas` (inteiro positivo), `valor_total` (Decimal 10,2), `data_reserva` (automático), `status` (confirmada, cancelada ou concluida) | `status` padrão: `confirmada`. Ordenação: `-data_reserva` |
+
+### Relacionamentos e `on_delete`
+
+| Chave estrangeira | Tipo | `on_delete` | `related_name` | Motivo |
+|---|---|---|---|---|
+| `Pacote.destino` → `Destino` | N:1 | `PROTECT` | `pacotes` | Um destino que ainda tem pacotes não pode ser apagado, evitando pacotes sem destino. |
+| `Reserva.pacote` → `Pacote` | N:1 | `PROTECT` | `reservas` | Um pacote com reservas não pode ser apagado, preservando o histórico de vendas. |
+| `Reserva.cliente` → `Cliente` | N:1 | `PROTECT` | `reservas` | Um cliente com reservas não pode ser apagado, preservando os registros financeiros. |
+
+Foi usado `PROTECT` em todas as relações, e não `CASCADE`, porque apagar um registro "pai" removeria em cascata reservas e valores já registrados, o que causaria perda de dados sem aviso.
+
 ---
 
 ## Rotas e Parâmetros
