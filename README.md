@@ -27,7 +27,7 @@ Backend REST construído para o **Grupo 26** (Programa Trilhas), voltado à oper
 
 ### Principais entregas
 
-- Cadastro, consulta, edição total/parcial e remoção de pacotes turísticos (`/api/pacotes/`)
+- CRUD completo de quatro entidades: pacotes (`/api/pacotes/`), destinos (`/api/destinos/`), clientes (`/api/clientes/`) e reservas (`/api/reservas/`), com `409 Conflict` ao apagar registros em uso
 - Camada de serviços isolada (`pacotes/services.py`) para reserva atômica (`select_for_update`) e resumo operacional em 1 consulta SQL
 - Paginação (`?page=`, `?page_size=`), filtros (`?destino=`, `?preco_max=`, `?ativo=`, `?apenas_disponiveis=`), busca (`?search=`) e ordenação (`?ordering=`)
 - Validações de domínio em português no serializer (preço positivo, data futura e vagas disponíveis limitadas ao total)
@@ -139,10 +139,10 @@ graph TD
 
 | Camada / Pasta | Responsabilidade |
 |---|---|
-| `pacotes/models.py` | Entidade `Pacote` (9 campos + `id`), ordenação padrão por `data_saida` |
-| `pacotes/serializers.py` | Validações em PT-BR e contrato JSON explícito (`read_only_fields = ["id", "criado_em"]`) |
+| `pacotes/models.py` | Entidades `Destino`, `Cliente`, `Pacote` e `Reserva`, com chaves estrangeiras `PROTECT` |
+| `pacotes/serializers.py` | Um serializer por entidade, validações em PT-BR e contrato JSON explícito (relações enviadas como ID) |
 | `pacotes/services.py` | Lógica transacional de reservas (`ReservaConflitoError`) e agregação do resumo |
-| `pacotes/views.py` | `PacoteViewSet`, filtros de queryset, ação `reservar` e view `resumo` |
+| `pacotes/views.py` | `ViewSet` de Destino, Cliente, Pacote e Reserva, filtros de queryset, ação `reservar`, view `resumo` e erro `409` ao apagar registro em uso |
 | `pacotes/pagination.py` | Paginação configurável (`page_size = 10`, limite `50`) |
 | `pacotes/admin.py` | Admin customizado com preço formatado em `R$` e coluna de ocupação |
 | `pacotes/tests/` | Testes automatizados divididos por domínio (`crud`, `validacoes`, `reservas`, `filtros_resumo`) |
@@ -227,26 +227,71 @@ Diagrama (*View Diagram*) das 4 tabelas do projeto, com as chaves estrangeiras:
 
 ## Rotas e Parâmetros
 
+O roteador DRF expõe 4 recursos sob `/api/`. Todas as listas são paginadas.
+
+### Destinos — `/api/destinos/`
+
+| Verbo | Caminho | Finalidade | Status |
+|---|---|---|---|
+| `GET` | `/api/destinos/` | Lista paginada de destinos | `200` |
+| `POST` | `/api/destinos/` | Cria um destino | `201` / `400` |
+| `GET` | `/api/destinos/{id}/` | Detalha um destino | `200` / `404` |
+| `PUT` | `/api/destinos/{id}/` | Substitui todos os campos | `200` / `400` |
+| `PATCH` | `/api/destinos/{id}/` | Atualiza campos específicos | `200` / `400` |
+| `DELETE` | `/api/destinos/{id}/` | Remove o destino | `204` / `404` / `409` (tem pacotes) |
+
+### Clientes — `/api/clientes/`
+
+| Verbo | Caminho | Finalidade | Status |
+|---|---|---|---|
+| `GET` | `/api/clientes/` | Lista paginada de clientes | `200` |
+| `POST` | `/api/clientes/` | Cria um cliente | `201` / `400` |
+| `GET` | `/api/clientes/{id}/` | Detalha um cliente | `200` / `404` |
+| `PUT` | `/api/clientes/{id}/` | Substitui todos os campos | `200` / `400` |
+| `PATCH` | `/api/clientes/{id}/` | Atualiza campos específicos | `200` / `400` |
+| `DELETE` | `/api/clientes/{id}/` | Remove o cliente | `204` / `404` / `409` (tem reservas) |
+
+### Pacotes — `/api/pacotes/`
+
 | Verbo | Caminho | Finalidade | Status |
 |---|---|---|---|
 | `GET` | `/api/pacotes/` | Lista paginada de pacotes | `200` |
-| `POST` | `/api/pacotes/` | Cria um novo pacote | `201` |
+| `POST` | `/api/pacotes/` | Cria um pacote (`destino` = ID) | `201` / `400` |
 | `GET` | `/api/pacotes/{id}/` | Detalha um pacote | `200` / `404` |
-| `PUT` | `/api/pacotes/{id}/` | Substitui todos os campos do pacote | `200` / `400` |
+| `PUT` | `/api/pacotes/{id}/` | Substitui todos os campos | `200` / `400` |
 | `PATCH` | `/api/pacotes/{id}/` | Atualiza campos específicos | `200` / `400` |
-| `DELETE` | `/api/pacotes/{id}/` | Remove o pacote | `204` / `404` |
-| `GET` | `/api/pacotes/resumo/` | Métricas consolidadas de pacotes, vagas e preços | `200` |
+| `DELETE` | `/api/pacotes/{id}/` | Remove o pacote | `204` / `404` / `409` (tem reservas) |
+| `GET` | `/api/pacotes/resumo/` | Métricas de pacotes, vagas, preços e pacotes por destino | `200` |
 | `POST` | `/api/pacotes/{id}/reservar/` | Reserva `quantidade` vagas (padrão `1`) | `200` / `409` |
 
-### Query strings disponíveis em `GET /api/pacotes/`
+### Reservas — `/api/reservas/`
 
-- `?destino=Noronha` — busca parcial case-insensitive no destino
+| Verbo | Caminho | Finalidade | Status |
+|---|---|---|---|
+| `GET` | `/api/reservas/` | Lista paginada de reservas | `200` |
+| `POST` | `/api/reservas/` | Cria uma reserva (`pacote` e `cliente` = IDs) | `201` / `400` |
+| `GET` | `/api/reservas/{id}/` | Detalha uma reserva | `200` / `404` |
+| `PUT` | `/api/reservas/{id}/` | Substitui todos os campos | `200` / `400` |
+| `PATCH` | `/api/reservas/{id}/` | Atualiza campos específicos | `200` / `400` |
+| `DELETE` | `/api/reservas/{id}/` | Remove a reserva | `204` / `404` |
+
+### Query strings disponíveis
+
+**`GET /api/pacotes/`**
+
+- `?destino=1` — filtra pelo **ID** do destino (`400` se não for número)
 - `?preco_max=3200.00` — filtra pacotes até o valor informado (`400` se inválido ou negativo)
 - `?ativo=true` — filtra por status ativo/inativo (`true` ou `false`)
 - `?apenas_disponiveis=true` — exibe somente pacotes com `vagas_disponiveis > 0`
-- `?search=Gramado` — busca textual em `destino` e `descricao`
+- `?search=Gramado` — busca textual na cidade do destino e na descrição
 - `?ordering=-preco` — ordena por `data_saida`, `preco`, `duracao_dias`, `vagas_disponiveis` ou `criado_em`
 - `?page=1&page_size=2` — paginação customizável
+
+**`GET /api/destinos/`**: `?search=Gramado` (cidade ou país) e `?ordering=pais`
+
+**`GET /api/clientes/`**: `?search=Maria` (nome ou CPF) e `?ordering=nome`
+
+**`GET /api/reservas/`**: `?status=confirmada`, `?pacote=1`, `?cliente=1` e `?ordering=-valor_total`
 
 ---
 
@@ -264,7 +309,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 ```json
 {
   "id": 2,
-  "destino": "Fernando de Noronha",
+  "destino": 2,
   "descricao": "",
   "preco": "4800.00",
   "data_saida": "2027-05-10",
@@ -302,7 +347,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
   "results": [
     {
       "id": 1,
-      "destino": "Lençóis Maranhenses",
+      "destino": 1,
       "descricao": "",
       "preco": "2500.00",
       "data_saida": "2027-03-15",
@@ -314,7 +359,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
     },
     {
       "id": 2,
-      "destino": "Fernando de Noronha",
+      "destino": 2,
       "descricao": "",
       "preco": "4800.00",
       "data_saida": "2027-05-10",
@@ -326,7 +371,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
     },
     {
       "id": 3,
-      "destino": "Gramado",
+      "destino": 3,
       "descricao": "",
       "preco": "3200.00",
       "data_saida": "2027-07-20",
@@ -348,7 +393,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 ```json
 {
   "id": 1,
-  "destino": "Lençóis Maranhenses",
+  "destino": 1,
   "descricao": "",
   "preco": "2500.00",
   "data_saida": "2027-03-15",
@@ -374,7 +419,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 **Requisição:**
 ```json
 {
-  "destino": "Bonito",
+  "destino": 4,
   "descricao": "Flutuação em águas cristalinas e passeio nas grutas.",
   "preco": "2890.00",
   "data_saida": "2027-09-15",
@@ -389,7 +434,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 ```json
 {
   "id": 4,
-  "destino": "Bonito",
+  "destino": 4,
   "descricao": "Flutuação em águas cristalinas e passeio nas grutas.",
   "preco": "2890.00",
   "data_saida": "2027-09-15",
@@ -404,7 +449,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 **Dados inválidos (`400 Bad Request`)** — preço negativo e data no passado:
 ```json
 {
-  "destino": "Bonito",
+  "destino": 4,
   "preco": "-10.00",
   "data_saida": "2020-01-01",
   "duracao_dias": 5,
@@ -431,7 +476,7 @@ curl -X POST http://127.0.0.1:8000/api/pacotes/2/reservar/ \
 **PUT `/api/pacotes/1/`** — substitui todos os campos. Requisição:
 ```json
 {
-  "destino": "Lençóis Maranhenses",
+  "destino": 1,
   "descricao": "Roteiro completo com Lagoa Azul e Rio Preguiças.",
   "preco": "2750.00",
   "data_saida": "2027-03-15",
@@ -445,7 +490,7 @@ Resposta (`200 OK`):
 ```json
 {
   "id": 1,
-  "destino": "Lençóis Maranhenses",
+  "destino": 1,
   "descricao": "Roteiro completo com Lagoa Azul e Rio Preguiças.",
   "preco": "2750.00",
   "data_saida": "2027-03-15",
@@ -467,7 +512,7 @@ Resposta (`200 OK`):
 ```json
 {
   "id": 3,
-  "destino": "Gramado",
+  "destino": 3,
   "descricao": "",
   "preco": "3100.00",
   "data_saida": "2027-07-20",
@@ -496,7 +541,155 @@ Resposta (`200 OK`):
   "vagas_ocupadas": 13,
   "preco_medio": "3500.00",
   "menor_preco": "2500.00",
-  "maior_preco": "4800.00"
+  "maior_preco": "4800.00",
+  "pacotes_por_destino": [
+    {
+      "id": 2,
+      "cidade": "Fernando de Noronha",
+      "pais": "Brasil",
+      "total_pacotes": 1
+    },
+    {
+      "id": 3,
+      "cidade": "Gramado",
+      "pais": "Brasil",
+      "total_pacotes": 1
+    },
+    {
+      "id": 1,
+      "cidade": "Lençóis Maranhenses",
+      "pais": "Brasil",
+      "total_pacotes": 1
+    }
+  ]
+}
+```
+</details>
+
+<details>
+<summary><strong>Destinos — POST /api/destinos/ (201 Created), duplicado (400) e DELETE em uso (409)</strong></summary>
+
+**Requisição:**
+```json
+{
+  "cidade": "Bonito",
+  "pais": "Brasil",
+  "descricao": "Rios de águas cristalinas e grutas no Mato Grosso do Sul.",
+  "atracoes": "Gruta do Lago Azul, Rio Sucuri"
+}
+```
+
+**Resposta (`201 Created`):**
+```json
+{
+  "id": 4,
+  "cidade": "Bonito",
+  "pais": "Brasil",
+  "descricao": "Rios de águas cristalinas e grutas no Mato Grosso do Sul.",
+  "atracoes": "Gruta do Lago Azul, Rio Sucuri"
+}
+```
+
+**Cidade e país já cadastrados (`400 Bad Request`)** — ao repetir `Gramado` / `Brasil`:
+```json
+{
+  "non_field_errors": [
+    "Os campos cidade, pais devem criar um set único."
+  ]
+}
+```
+
+**`DELETE /api/destinos/1/` com pacotes vinculados (`409 Conflict`):**
+```json
+{
+  "erro": "Não é possível apagar este destino pois existem pacotes vinculados a ele."
+}
+```
+</details>
+
+<details>
+<summary><strong>Clientes — POST /api/clientes/ (201 Created), CPF inválido (400) e DELETE em uso (409)</strong></summary>
+
+**Requisição:**
+```json
+{
+  "nome": "Maria Souza",
+  "cpf": "12345678901",
+  "passaporte": "AB123456",
+  "telefone": "98991234567"
+}
+```
+
+**Resposta (`201 Created`):**
+```json
+{
+  "id": 1,
+  "nome": "Maria Souza",
+  "cpf": "12345678901",
+  "passaporte": "AB123456",
+  "telefone": "98991234567"
+}
+```
+
+**CPF com menos de 11 dígitos (`400 Bad Request`):**
+```json
+{
+  "cpf": [
+    "O CPF deve conter exatamente 11 dígitos numéricos."
+  ]
+}
+```
+
+**CPF já cadastrado (`400 Bad Request`):**
+```json
+{
+  "cpf": [
+    "cliente com este cpf já existe."
+  ]
+}
+```
+
+**`DELETE /api/clientes/1/` com reservas vinculadas (`409 Conflict`):**
+```json
+{
+  "erro": "Não é possível apagar este cliente pois existem reservas vinculadas a ele."
+}
+```
+</details>
+
+<details>
+<summary><strong>Reservas — POST /api/reservas/ (201 Created) e pacote inexistente (400)</strong></summary>
+
+**Requisição:**
+```json
+{
+  "pacote": 1,
+  "cliente": 1,
+  "quantidade_pessoas": 2,
+  "valor_total": "5000.00",
+  "status": "confirmada"
+}
+```
+
+**Resposta (`201 Created`):**
+```json
+{
+  "id": 1,
+  "pacote": 1,
+  "cliente": 1,
+  "quantidade_pessoas": 2,
+  "valor_total": "5000.00",
+  "data_reserva": "2026-12-12T18:19:45.306990-03:00",
+  "status": "confirmada"
+}
+```
+
+**Pacote inexistente (`400 Bad Request`)** — ao enviar `"pacote": 999`:
+```json
+{
+  "pacote": [
+    "Pacote não encontrado. Informe um ID válido."
+  ]
 }
 ```
 </details>
@@ -508,6 +701,10 @@ Resposta (`200 OK`):
 - **`preco > 0`**: `"O preço do pacote deve ser maior que zero."`
 - **`data_saida` futura**: `"A data de saída deve estar no futuro."`
 - **`vagas_disponiveis <= vagas_total`**: `"O número de vagas disponíveis não pode ser maior que o total de vagas."`
+- **`cpf` do cliente**: `"O CPF deve conter exatamente 11 dígitos numéricos."` (e não pode se repetir)
+- **Destino único**: não é possível cadastrar a mesma combinação de `cidade` e `pais` duas vezes
+- **Referências válidas**: `destino` (no pacote) e `pacote`/`cliente` (na reserva) devem ser IDs existentes, senão `400`
+- **Apagar registro em uso**: destino com pacotes, pacote com reservas e cliente com reservas retornam `409` (`on_delete=PROTECT`)
 - **Status HTTP cobertos**: `200`, `201`, `204`, `400` (validação/filtro inválido), `404` (ID inexistente), `405` (verbo não permitido na coleção) e `409` (falta de vagas ou pacote inativo na reserva).
 
 ---
