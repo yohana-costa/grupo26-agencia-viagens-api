@@ -19,6 +19,7 @@ class DestinoAdmin(admin.ModelAdmin):
 class ClienteAdmin(admin.ModelAdmin):
     list_display = ("id", "nome", "cpf", "telefone", "passaporte")
     search_fields = ("nome", "cpf", "passaporte", "telefone")
+    list_filter = ("reservas__status",)
 
 
 @admin.register(Pacote)
